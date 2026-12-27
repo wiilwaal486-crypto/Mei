@@ -1,0 +1,90 @@
+Ran command: Search instructor & phone references (`rg -n -i "instructor|teacher|252610000000|252 61 000 0000|Mr\.|Ms\.|Dr\." /home/antigravity/mei-website/`)
+Ran command: Check all +252 phone numbers (`rg -n "\+252" /home/antigravity/mei-website/`)
+Edited app.js
+Edited index.html
+Edited index.html
+Viewed app.js:12-180
+Viewed app.js:1096-1226
+Edited index.html
+Edited index.html
+Ran command: Remove instructor data from app.js (`python3 - <<'EOF'
+path = "/home/antigravity/mei-website/app.js"
+text = open(path, "r", encoding="utf-8").read()
+
+replacements = [
+    ("      instructor: 'Mr. Yusuf Farah',\n", ""),
+    ("      instructor: 'Ms. Sarah Jenkins',\n", ""),
+    ("      instructor: 'Dr. Hassan Warsame',\n", ""),
+    ("      instructor: 'Ms. Claire Bennett',\n", ""),
+    ("      instructor: 'Mr. Abdirahman Nur',\n", ""),
+    ("      instructor: 'Mr. David Okonkwo',\n", ""),
+    ("          <span><strong>Instructor:</strong> ${escapeHtml(c.instructor)}</span>", "          <span><strong>Duration:</strong> ${escapeHtml(c.duration)}</span>"),
+    ("<p>${escapeHtml(nextMod.week)} &bull; Instructor: ${escapeHtml(course.instructor)}</p>", "<p>${escapeHtml(nextMod.week)} &bull; ${escapeHtml(course.room)}</p>"),
+    ("Instructor: ${escapeHtml(course.instructor)} &bull; ${escapeHtml(course.hours)} &bull; ${escapeHtml(course.room)}", "${escapeHtml(course.hours)} &bull; ${escapeHtml(course.room)}"),
+    ('<span class="badge badge--navy">Instructor: ${escapeHtml(course.instructor)}</span>', '<span class="badge badge--navy">${escapeHtml(course.hours)} &bull; ${escapeHtml(course.room)}</span>'),
+]
+
+for old, new in replacements:
+    assert old in text, f"Missing target: {old!r}"
+    text = text.replace(old, new, 1)
+
+open(path, "w", encoding="utf-8").write(text)
+print("All 10 instructor replacements applied cleanly.")
+EOF
+node --check /home/antigravity/mei-website/app.js && echo "JS SYNTAX OK"`)
+Ran command: Verify cleanup & rebuild artifact (`rg -n -i "instructor|farah|jenkins|warsame|bennett|abdirahman|okonkwo|252610000000|252 61 000 0000" /home/antigravity/mei-website/ || true
+echo "---"
+python3 - <<'EOF'
+import base64, os, re
+
+src_dir = "/home/antigravity/mei-website"
+art_dir = "/home/antigravity/.gemini/jetski/brain/v1/default/jetski_remote_agents_3p_devbox/04467280-f99b-4fcd-93b4-e7c836508956"
+scratch = os.path.join(art_dir, "scratch")
+
+html = open(os.path.join(src_dir, "index.html"), "r", encoding="utf-8").read()
+css = open(os.path.join(src_dir, "styles.css"), "r", encoding="utf-8").read()
+js = open(os.path.join(src_dir, "app.js"), "r", encoding="utf-8").read()
+
+html = re.sub(r'\s*<link[^>]*fonts\.googleapis\.com[^>]*>\s*', '\n', html)
+html = re.sub(r'\s*<link[^>]*fonts\.gstatic\.com[^>]*>\s*', '\n', html)
+html = html.replace('<link rel="stylesheet" href="styles.css" />', f'<style>\n{css}\n</style>')
+html = html.replace('<script src="app.js"></script>', f'<script>\n{js}\n</script>')
+
+def to_data_uri(fname):
+    data = open(os.path.join(scratch, fname), "rb").read()
+    return "data:image/jpeg;base64," + base64.b64encode(data).decode("ascii")
+
+html = html.replace('assets/hero-classroom.jpg', to_data_uri('hero.jpg'))
+html = html.replace('assets/speaking-lab.jpg', to_data_uri('speaking.jpg'))
+html = html.replace('assets/ielts-study.jpg', to_data_uri('ielts.jpg'))
+
+out_path = os.path.join(art_dir, "modern_english_institute.html")
+with open(out_path, "w", encoding="utf-8") as f:
+    f.write(html)
+
+# Confirm zero instructor names or old placeholder numbers inside artifact
+for needle in ["Yusuf Farah", "Sarah Jenkins", "Hassan Warsame", "Claire Bennett", "Abdirahman Nur", "David Okonkwo", "252610000000", "252 61 000 0000", "Instructor:"]:
+    assert needle not in html, f"Found stray {needle!r} in artifact!"
+
+print(f"Rebuilt clean artifact: {os.path.getsize(out_path)/1024:.1f} KB (0 instructor names, 0 old phone numbers)")
+EOF`)
+Ran command: Start HTTP server on 4174 (`python3 -m http.server 4174 --bind 127.0.0.1 --directory /home/antigravity/mei-website`)
+Messaged QA Browser Verifier (browser)
+
+I have removed all instructor names and references across the website and updated the official WhatsApp contact number to **`+252 63 8572021`**, then rebuilt the standalone preview artifact. Running a quick browser verification pass now before confirming.
+
+Killed task Start HTTP server on 4174
+
+Done — there is no **"Our Instructors"** section, and all instructor names and labels have been completely removed from the Modern English Institute website while keeping the rest of the site intact. I also updated every contact and WhatsApp reference to your official number **`+252 63 8572021`**.
+
+### Changes Made
+- **Removed all instructor data & labels** in [app.js](file:///home/antigravity/mei-website/app.js):
+  - Deleted the `instructor` property from all 6 courses in [`COURSES`](file:///home/antigravity/mei-website/app.js#L13).
+  - **Course Syllabus Modal:** Replaced the instructor item with `Duration` (now displays Tuition, Schedule, and Duration).
+  - **Student Dashboard:** Removed `Instructor: ...` from the Overview "Up Next" card, the My Course header, and the Schedule header badge (now showing hours and room/link).
+- **Updated official contact number** to **`+252 63 8572021`** (`wa.me/252638572021`):
+  - Updated [`WHATSAPP_NUMBER`](file:///home/antigravity/mei-website/app.js#L10) in [app.js](file:///home/antigravity/mei-website/app.js).
+  - Updated the top utility bar, Contact section (removing the placeholder note), Footer, Registration sidebar, Student Portal Advisor link, mobile drawer, and floating WhatsApp quick menu in [index.html](file:///home/antigravity/mei-website/index.html).
+- **Rebuilt standalone preview artifact:** [modern_english_institute.html](file:///home/antigravity/.gemini/jetski/brain/v1/default/jetski_remote_agents_3p_devbox/04467280-f99b-4fcd-93b4-e7c836508956/modern_english_institute.html) — verified in headless browser with zero console errors, zero remaining instructor names/profiles/biographies, and all WhatsApp links pointing to `https://wa.me/252638572021`.
+
+The navy blue & white design, free registration, English courses, online placement test, student dashboard, and mobile layout remain unchanged.
